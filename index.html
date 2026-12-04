@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বায়োলজি অ্যানিমেশন ক্লাস</title>
+<meta name="description" content="শিক্ষার্থীদের জন্য ছোট অ্যানিমেটেড বায়োলজি ভিডিও">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f8f4;color:#14291f}
+header{background:#11633f;color:#fff;padding:28px 16px;text-align:center}
+h1{margin:0 0 6px;font-size:1.6rem}
+main{max-width:960px;margin:auto;padding:16px}
+input{width:100%;padding:12px;border:1px solid #bcd5c6;border-radius:10px;font:inherit}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px}
+article{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px #0001}
+iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#000}
+article div{padding:12px}
+h2{margin:0 0 4px;font-size:1.05rem}
+small{color:#4c6a5a}
+</style>
+</head>
+<body>
+<header><h1>🧬 বায়োলজি অ্যানিমেশন ক্লাস</h1><p>ছোট ভিডিওতে সহজে বায়োলজি শিখুন</p></header>
+<main>
+<input id="q" type="search" placeholder="ভিডিও খুঁজুন..." aria-label="ভিডিও খুঁজুন">
+<div id="list"></div>
+</main>
+<script>
+// নতুন ভিডিও যোগ করতে নিচের তালিকায় একটি লাইন যোগ করুন।
+const videos = [
+  { title: "বায়োলজি ভিডিও ১", topic: "বায়োলজি", link: "https://youtube.com/shorts/3fTZpkmAWZA" },
+];
+
+function videoId(link) {
+  const m = link.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+
+function show(filter = "") {
+  const list = document.getElementById("list");
+  list.textContent = "";
+  const found = videos.filter(v => (v.title + " " + v.topic).toLowerCase().includes(filter.toLowerCase()));
+  for (const v of found) {
+    const card = document.createElement("article");
+    const id = videoId(v.link);
+    if (id) {
+      const f = document.createElement("iframe");
+      f.src = "https://www.youtube.com/embed/" + id;
+      f.title = v.title;
+      f.loading = "lazy";
+      f.allowFullscreen = true;
+      card.append(f);
+    }
+    const info = document.createElement("div");
+    const h = document.createElement("h2");
+    h.textContent = v.title;
+    const s = document.createElement("small");
+    s.textContent = id ? v.topic : v.topic + " • ভিডিও শীঘ্রই আসছে";
+    info.append(h, s);
+    card.append(info);
+    list.append(card);
+  }
+  if (!found.length) list.textContent = "কোনো ভিডিও পাওয়া যায়নি।";
+}
+
+document.getElementById("q").addEventListener("input", e => show(e.target.value));
+show();
+</script>
+</body>
+</html>
