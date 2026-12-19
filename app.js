@@ -85,63 +85,11 @@
       });
     }
   }
-  renderReleaseNotes(cfg.releaseNotes);
-
-  // GitHub Releases থেকে সর্বশেষ ভার্সন স্বয়ংক্রিয়ভাবে সিঙ্ক করা
-  if (cfg.githubRepo && typeof fetch === "function") {
-    fetch("https://api.github.com/repos/" + cfg.githubRepo + "/releases/latest", { cache: "no-store" })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (rel) {
-        if (!rel || !rel.tag_name) return;
-        const remoteVer = String(rel.tag_name).replace(/^v/i, "");
-        const cmp = compareSemver(remoteVer, versionName);
-        if (cmp < 0) return;
-
-        const apkAsset = Array.isArray(rel.assets)
-          ? rel.assets.find(function (a) { return a && a.name && a.name.toLowerCase().endsWith(".apk"); })
-          : null;
-
-        if (apkAsset && apkAsset.browser_download_url) {
-          applyDownloadUrl(apkAsset.browser_download_url);
-        }
-        if (apkAsset && typeof apkAsset.size === "number" && apkAsset.size > 0) {
-          const mb = (apkAsset.size / (1024 * 1024)).toFixed(1);
-          setText("meta-size", toBengaliDigits(mb) + " MB");
-        }
-        if (cmp > 0) {
-          const buildMatch = typeof rel.body === "string"
-            ? rel.body.match(/(?:Build|কোড|versionCode)\s*[:=]?\s*(\d+)/i)
-            : null;
-          const remoteLabel = buildMatch
-            ? "v" + remoteVer + " (কোড " + buildMatch[1] + ")"
-            : "v" + remoteVer;
-          setText("meta-version", remoteLabel);
-          setText("btn-version", "v" + remoteVer);
-          setText("preview-version-badge", "v" + remoteVer);
-          setText("release-version-pill", "v" + remoteVer);
-
-          if (typeof rel.body === "string" && rel.body.trim().length > 0) {
-            const lines = rel.body
-              .split(/\r?\n/)
-              .map(function (l) { return l.replace(/^[•\-*]\s*/, "").trim(); })
-              .filter(function (l) { return l.length > 0 && !/^🚀/.test(l); })
-              .slice(0, 8);
-            if (lines.length > 0) {
-              renderReleaseNotes(lines);
-            }
-          }
-        }
-      })
-      .catch(function () {
-        // অফলাইন বা সীমাবদ্ধ নেটওয়ার্কে config.js এর তথ্যই দেখাবে
-      });
-  }
-
-  // ভার্সন হিস্ট্রি রেন্ডার করা
-  const historyList = document.getElementById("version-history-list");
-  if (historyList && Array.isArray(cfg.versionHistory)) {
+  function renderVersionHistory(history) {
+    const historyList = document.getElementById("version-history-list");
+    if (!historyList || !Array.isArray(history)) return;
     historyList.innerHTML = "";
-    cfg.versionHistory.forEach(function (item) {
+    history.forEach(function (item) {
       const box = document.createElement("div");
       box.className = "history-item";
 
@@ -162,6 +110,143 @@
       box.appendChild(summary);
       historyList.appendChild(box);
     });
+  }
+
+  // রিলিজ নোট ও হিস্ট্রি প্রাথমিকভাবে config.js থেকে রেন্ডার করা
+  renderReleaseNotes(cfg.releaseNotes);
+  renderVersionHistory(cfg.versionHistory);
+
+  function fetchJsonNoStore(url) {
+    return fetch(url, { cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function applySyncedRelease(manifest, latestApkRelease) {
+    let activeVer = versionName;
+    let activeCode = versionCode;
+    let activeNotes = Array.isArray(cfg.releaseNotes) ? cfg.releaseNotes : null;
+    let activeHistory = Array.isArray(cfg.versionHistory) ? cfg.versionHistory.slice() : [];
+    let activeUrl = cfg.apkDownloadUrl;
+    let activeSizeText = null;
+
+    if (manifest && manifest.versionName) {
+      const cmpManifest = compareSemver(manifest.versionName, activeVer);
+      if (cmpManifest > 0 || (cmpManifest === 0 && (manifest.versionCode || 0) >= activeCode)) {
+        activeVer = String(manifest.versionName);
+        if (manifest.versionCode) activeCode = Number(manifest.versionCode);
+        if (Array.isArray(manifest.releaseNotes) && manifest.releaseNotes.length > 0) {
+          activeNotes = manifest.releaseNotes;
+        }
+        if (Array.isArray(manifest.versionHistory) && manifest.versionHistory.length > 0) {
+          activeHistory = manifest.versionHistory.slice();
+        }
+        if (manifest.apkSize) activeSizeText = manifest.apkSize;
+        if (manifest.releaseDate) setText("meta-date", manifest.releaseDate);
+      }
+    }
+
+    if (latestApkRelease && latestApkRelease.release && latestApkRelease.asset) {
+      const rel = latestApkRelease.release;
+      const asset = latestApkRelease.asset;
+      const relVer = String(rel.tag_name || "").replace(/^v/i, "");
+      const cmpRelVsLocal = compareSemver(relVer, activeVer);
+
+      if (cmpRelVsLocal >= 0) {
+        if (asset.browser_download_url) {
+          activeUrl = asset.browser_download_url;
+        }
+        if (typeof asset.size === "number" && asset.size > 0) {
+          activeSizeText = toBengaliDigits((asset.size / (1024 * 1024)).toFixed(1)) + " MB";
+        }
+      }
+
+      if (cmpRelVsLocal > 0) {
+        activeVer = relVer;
+        const buildMatch = typeof rel.body === "string"
+          ? rel.body.match(/(?:Build|কোড|versionCode)\s*[:=]?\s*(\d+)/i)
+          : null;
+        activeCode = buildMatch ? Number(buildMatch[1]) : null;
+
+        if (typeof rel.body === "string" && rel.body.trim().length > 0) {
+          const parsedNotes = rel.body
+            .split(/\r?\n/)
+            .map(function (l) { return l.replace(/^[•\-*]\s*/, "").trim(); })
+            .filter(function (l) {
+              return l.length > 0 && !/^🚀/.test(l) && !/^(?:Build|কোড|versionCode)\s*[:=]/i.test(l);
+            })
+            .slice(0, 8);
+          if (parsedNotes.length > 0) {
+            activeNotes = parsedNotes;
+          }
+        }
+      }
+    }
+
+    const finalLabel = activeCode ? "v" + activeVer + " (কোড " + toBengaliDigits(activeCode) + ")" : "v" + activeVer;
+    setText("meta-version", finalLabel);
+    setText("btn-version", "v" + activeVer);
+    setText("preview-version-badge", "v" + activeVer);
+    setText("release-version-pill", "v" + activeVer);
+    if (activeSizeText) setText("meta-size", activeSizeText);
+    if (activeUrl) applyDownloadUrl(activeUrl);
+    if (activeNotes && activeNotes.length > 0) renderReleaseNotes(activeNotes);
+    if (activeHistory.length > 0) renderVersionHistory(activeHistory);
+  }
+
+  // version.json ও GitHub Releases থেকে সর্বশেষ ভার্সন স্বয়ংক্রিয়ভাবে সিঙ্ক করা
+  if (typeof fetch === "function") {
+    const repo = cfg.githubRepo || "fairlessbiologyacademy/fearless-biology-apk";
+    const localManifestPromise = fetchJsonNoStore("./version.json");
+    const rawManifestPromise = fetchJsonNoStore(
+      "https://raw.githubusercontent.com/" + repo + "/main/website/version.json?ts=" + Date.now()
+    );
+    const releasesPromise = fetchJsonNoStore(
+      "https://api.github.com/repos/" + repo + "/releases?per_page=10"
+    );
+
+    Promise.all([localManifestPromise, rawManifestPromise, releasesPromise])
+      .then(function (results) {
+        const localManifest = results[0];
+        const rawManifest = results[1];
+        const releases = Array.isArray(results[2]) ? results[2] : [];
+
+        // সবচেয়ে নতুন ম্যানিফেস্ট বেছে নেওয়া (raw GitHub অথবা লোকাল)
+        let bestManifest = localManifest;
+        if (rawManifest && rawManifest.versionName) {
+          if (
+            !bestManifest ||
+            !bestManifest.versionName ||
+            compareSemver(rawManifest.versionName, bestManifest.versionName) > 0 ||
+            (compareSemver(rawManifest.versionName, bestManifest.versionName) === 0 &&
+              (rawManifest.versionCode || 0) >= (bestManifest.versionCode || 0))
+          ) {
+            bestManifest = rawManifest;
+          }
+        }
+
+        // এমন সর্বশেষ GitHub Release খোঁজা যেখানে .apk ফাইল রয়েছে
+        let bestApkRelease = null;
+        releases.forEach(function (rel) {
+          if (!rel || rel.draft || !rel.tag_name) return;
+          const apkAsset = Array.isArray(rel.assets)
+            ? rel.assets.find(function (a) { return a && a.name && a.name.toLowerCase().endsWith(".apk"); })
+            : null;
+          if (!apkAsset || !apkAsset.browser_download_url) return;
+          const relVer = String(rel.tag_name).replace(/^v/i, "");
+          if (
+            !bestApkRelease ||
+            compareSemver(relVer, String(bestApkRelease.release.tag_name).replace(/^v/i, "")) > 0
+          ) {
+            bestApkRelease = { release: rel, asset: apkAsset };
+          }
+        });
+
+        applySyncedRelease(bestManifest, bestApkRelease);
+      })
+      .catch(function () {
+        // অফলাইন বা সীমাবদ্ধ নেটওয়ার্কে config.js এর তথ্যই দেখাবে
+      });
   }
 
   // যোগাযোগ লিংক রেন্ডার করা
