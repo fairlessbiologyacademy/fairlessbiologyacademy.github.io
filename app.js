@@ -51,9 +51,9 @@
   const versionCode = cfg.versionCode || 1;
   const versionLabel = "v" + versionName + " (কোড " + versionCode + ")";
 
-  setText("nav-app-name", cfg.appName || "Fearless Biology Academy");
-  setText("footer-app-name", cfg.appName || "Fearless Biology Academy");
-  setText("footer-tagline", cfg.tagline || "ভয়হীন জীববিজ্ঞান শিক্ষার নির্ভরযোগ্য ঠিকানা");
+  setText("nav-app-name", cfg.appName || "Fearless Science");
+  setText("footer-app-name", cfg.appName || "Fearless Science");
+  setText("footer-tagline", cfg.tagline || "ভয়হীন বিজ্ঞান ও গণিত শিক্ষার নির্ভরযোগ্য ঠিকানা");
   setText("hero-badge", cfg.badgeText || "অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ");
   setText("meta-version", versionLabel);
   setText("meta-size", cfg.apkSize || "২৪.৫ MB");
@@ -290,8 +290,8 @@
       if (navigator.share) {
         try {
           await navigator.share({
-            title: cfg.appName || "Fearless Biology Academy",
-            text: "Fearless Biology Academy অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন:",
+            title: cfg.appName || "Fearless Science",
+            text: "Fearless Science অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন:",
             url: url
           });
           return;
