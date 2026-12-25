@@ -1,23 +1,23 @@
 // =========================================================================
-// Fearless Science - ওয়েবসাইট ও APK আপডেট কনফিগারেশন ফাইল
+// Fearless Science Academy - ওয়েবসাইট ও APK আপডেট কনফিগারেশন ফাইল
 // নতুন অ্যাপ ভার্সন প্রকাশ করার সময় শুধু নিচের তথ্যগুলো পরিবর্তন করলেই হবে।
 // =========================================================================
 
 window.FBA_SITE_CONFIG = {
-  appName: "Fearless Science",
+  appName: "Fearless Science Academy",
   tagline: "ভয়হীন বিজ্ঞান ও গণিত শিক্ষার নির্ভরযোগ্য ঠিকানা",
   badgeText: "অফিশিয়াল অ্যান্ড্রয়েড অ্যাপ • এসএসসি বিজ্ঞান ও গণিত",
 
   // নতুন আপডেট প্রকাশের সময় নিচের ভার্সন নম্বর এবং APK লিংক পরিবর্তন করুন
   versionName: "1.5.0",
   versionCode: 24,
-  apkSize: "৩৫.৫ MB",
+  apkSize: "৩৯.৫ MB",
   minAndroid: "Android 7.0+",
   releaseDate: "ডিসেম্বর ২০২৬",
   githubRepo: "fairlessbiologyacademy/fearless-biology-apk",
 
   // APK ডাউনলোড লিংক:
-  apkDownloadUrl: "https://github.com/fairlessbiologyacademy/fearless-biology-apk/releases/download/v1.5.0/Fearless-Biology-Academy.apk",
+  apkDownloadUrl: "https://github.com/fairlessbiologyacademy/fearless-biology-apk/releases/download/v1.5.0/Fearless-Science-Academy.apk",
 
   // সর্বশেষ ভার্সনে যা যা নতুন থাকছে (তালিকা আকারে)
   releaseNotes: [
